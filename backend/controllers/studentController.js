@@ -1,4 +1,5 @@
 
+const mongoose = require("mongoose");
 const Student = require("../models/Student");
 
 // Add a new student
@@ -6,48 +7,68 @@ const addStudent = async (req, res) => {
     try {
         const {
             name,
-            email,
-            college,
-            branch,
-            year,
-            skills,
-            careerInterests
+            class: studentClass,
+            stream,
+            areasOfInterest
         } = req.body;
 
-        if (!name || !email || !college || !branch || !year) {
+        if (!name?.trim() || !studentClass || !stream) {
             return res.status(400).json({
                 success: false,
-                message: "Please provide all required fields"
+                message: "Name, class and stream are required."
             });
         }
 
-        const existingStudent = await Student.findOne({ email });
+        const validClasses = ["XI", "XII"];
 
-        if (existingStudent) {
-            return res.status(409).json({
+        const validStreams = [
+            "Science PCM",
+            "Science PCB",
+            "Commerce",
+            "Arts/Humanities"
+        ];
+
+        if (!validClasses.includes(studentClass)) {
+            return res.status(400).json({
                 success: false,
-                message: "Student already exists"
+                message: "Class must be XI or XII."
+            });
+        }
+
+        if (!validStreams.includes(stream)) {
+            return res.status(400).json({
+                success: false,
+                message: "Please select a valid stream."
+            });
+        }
+
+        if (
+            areasOfInterest !== undefined &&
+            !Array.isArray(areasOfInterest)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Areas of interest must be an array."
             });
         }
 
         const student = await Student.create({
-            name,
-            email,
-            college,
-            branch,
-            year,
-            skills,
-            careerInterests
+            name: name.trim(),
+            class: studentClass,
+            stream,
+            areasOfInterest: (areasOfInterest || [])
+                .map(item => String(item).trim())
+                .filter(Boolean)
         });
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
-            message: "Student added successfully",
+            message: "Student added successfully.",
             student
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: error.message
         });
@@ -57,16 +78,52 @@ const addStudent = async (req, res) => {
 // Get all students
 const getAllStudents = async (req, res) => {
     try {
-        const students = await Student.find().sort({ createdAt: -1 });
+        const students = await Student.find().sort({
+            createdAt: -1
+        });
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             count: students.length,
             students
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// Get student by ID
+const getStudentById = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid student ID."
+            });
+        }
+
+        const student = await Student.findById(id);
+
+        if (!student) {
+            return res.status(404).json({
+                success: false,
+                message: "Student not found."
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            student
+        });
+
+    } catch (error) {
+        return res.status(500).json({
             success: false,
             message: error.message
         });
@@ -78,9 +135,79 @@ const updateStudent = async (req, res) => {
     try {
         const { id } = req.params;
 
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid student ID."
+            });
+        }
+
+        const {
+            name,
+            class: studentClass,
+            stream,
+            areasOfInterest
+        } = req.body;
+
+        if (name !== undefined && !name.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Student name cannot be empty."
+            });
+        }
+
+        if (
+            studentClass !== undefined &&
+            !["XI", "XII"].includes(studentClass)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Class must be XI or XII."
+            });
+        }
+
+        const validStreams = [
+            "Science PCM",
+            "Science PCB",
+            "Commerce",
+            "Arts/Humanities"
+        ];
+
+        if (
+            stream !== undefined &&
+            !validStreams.includes(stream)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please select a valid stream."
+            });
+        }
+
+        if (
+            areasOfInterest !== undefined &&
+            !Array.isArray(areasOfInterest)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Areas of interest must be an array."
+            });
+        }
+
+        const updateData = {};
+
+        if (name !== undefined) updateData.name = name.trim();
+        if (studentClass !== undefined) updateData.class = studentClass;
+        if (stream !== undefined) updateData.stream = stream;
+
+        if (areasOfInterest !== undefined) {
+            updateData.areasOfInterest = areasOfInterest
+                .map(item => String(item).trim())
+                .filter(Boolean);
+        }
+
         const updatedStudent = await Student.findByIdAndUpdate(
             id,
-            req.body,
+            updateData,
             {
                 new: true,
                 runValidators: true
@@ -90,137 +217,154 @@ const updateStudent = async (req, res) => {
         if (!updatedStudent) {
             return res.status(404).json({
                 success: false,
-                message: "Student not found"
+                message: "Student not found."
             });
         }
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
-            message: "Student updated successfully",
+            message: "Student updated successfully.",
             student: updatedStudent
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: error.message
         });
     }
 };
 
+// Delete student
 const deleteStudent = async (req, res) => {
     try {
         const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid student ID."
+            });
+        }
 
         const deletedStudent = await Student.findByIdAndDelete(id);
 
         if (!deletedStudent) {
             return res.status(404).json({
                 success: false,
-                message: "Student not found"
+                message: "Student not found."
             });
         }
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
-            message: "Student deleted successfully"
+            message: "Student deleted successfully."
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: error.message
         });
     }
 };
 
+// Search students by name
 const searchStudents = async (req, res) => {
     try {
         const { keyword } = req.query;
 
-        if (!keyword || !keyword.trim()) {
+        if (!keyword?.trim()) {
             return res.status(400).json({
                 success: false,
-                message: "Please provide a search keyword"
+                message: "Please provide a search keyword."
             });
         }
 
-        const searchRegex = new RegExp(keyword.trim(), "i");
-
         const students = await Student.find({
-            $or: [
-                { name: searchRegex },
-                { email: searchRegex },
-                { college: searchRegex },
-                { branch: searchRegex }
-            ]
+            name: {
+                $regex: keyword.trim(),
+                $options: "i"
+            }
         });
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             count: students.length,
             students
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: error.message
         });
     }
 };
 
+// Filter students by class and stream
 const filterStudents = async (req, res) => {
     try {
-        const { college, branch, year } = req.query;
+        const { studentClass, stream } = req.query;
 
         const filter = {};
 
-        if (college) {
-            filter.college = { $regex: college, $options: "i" };
+        if (studentClass) {
+            if (!["XI", "XII"].includes(studentClass)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid class filter."
+                });
+            }
+
+            filter.class = studentClass;
         }
 
-        if (branch) {
-            filter.branch = { $regex: branch, $options: "i" };
+        const validStreams = [
+            "Science PCM",
+            "Science PCB",
+            "Commerce",
+            "Arts/Humanities"
+        ];
+
+        if (stream) {
+            if (!validStreams.includes(stream)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid stream filter."
+                });
+            }
+
+            filter.stream = stream;
         }
 
-        if (year) {
-            filter.year = Number(year);
-        }
+        const students = await Student.find(filter).sort({
+            createdAt: -1
+        });
 
-        const students = await Student.find(filter);
-
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             count: students.length,
             students
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: error.message
         });
     }
 };
 
+// Dashboard statistics
 const getDashboardStats = async (req, res) => {
     try {
         const totalStudents = await Student.countDocuments();
 
-        const branchStats = await Student.aggregate([
+        const classStats = await Student.aggregate([
             {
                 $group: {
-                    _id: "$branch",
-                    count: { $sum: 1 }
-                }
-            }
-        ]);
-
-        const yearStats = await Student.aggregate([
-            {
-                $group: {
-                    _id: "$year",
+                    _id: "$class",
                     count: { $sum: 1 }
                 }
             },
@@ -229,27 +373,36 @@ const getDashboardStats = async (req, res) => {
             }
         ]);
 
-        res.status(200).json({
+        const streamStats = await Student.aggregate([
+            {
+                $group: {
+                    _id: "$stream",
+                    count: { $sum: 1 }
+                }
+            }
+        ]);
+
+        return res.status(200).json({
             success: true,
             stats: {
                 totalStudents,
-                branchStats,
-                yearStats
+                classStats,
+                streamStats
             }
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: error.message
         });
     }
 };
 
-
 module.exports = {
     addStudent,
     getAllStudents,
+    getStudentById,
     updateStudent,
     deleteStudent,
     searchStudents,

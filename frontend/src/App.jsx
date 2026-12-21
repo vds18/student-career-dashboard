@@ -19,14 +19,22 @@ import Login from "../pages/Login";
 import Register from "../pages/Register";
 
 function AppLayout({ onLogout }) {
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
     return (
-        <div className="flex min-h-screen bg-slate-50">
-            <Sidebar onLogout={onLogout} />
+        <div className="app-container">
+            <Sidebar
+                onLogout={onLogout}
+                mobileMenuOpen={mobileMenuOpen}
+                onClose={() => setMobileMenuOpen(false)}
+            />
 
-            <div className="flex-1 min-w-0">
-                <Navbar />
+            <div className="main-content">
+                <Navbar
+                    onMenuClick={() => setMobileMenuOpen(true)}
+                />
 
-                <main>
+                <main className="page-content">
                     <Routes>
                         <Route path="/dashboard" element={<Dashboard />} />
                         <Route path="/students" element={<Students />} />
@@ -42,7 +50,9 @@ function AppLayout({ onLogout }) {
 }
 
 function App() {
-    const [token, setToken] = useState(() => localStorage.getItem("token"));
+    const [token, setToken] = useState(
+        () => localStorage.getItem("token")
+    );
 
     const handleLogout = () => {
         localStorage.removeItem("token");
@@ -55,12 +65,20 @@ function App() {
             <Routes>
                 <Route
                     path="/login"
-                    element={token ? <Navigate to="/dashboard" replace /> : <Login onLogin={setToken} />}
+                    element={
+                        token
+                            ? <Navigate to="/dashboard" replace />
+                            : <Login onLogin={setToken} />
+                    }
                 />
 
                 <Route
                     path="/register"
-                    element={token ? <Navigate to="/dashboard" replace /> : <Register />}
+                    element={
+                        token
+                            ? <Navigate to="/dashboard" replace />
+                            : <Register />
+                    }
                 />
 
                 <Route

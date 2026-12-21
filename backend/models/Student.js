@@ -5,47 +5,30 @@ const studentSchema = new mongoose.Schema(
     {
         name: {
             type: String,
-            required: true,
+            required: [true, "Student name is required"],
             trim: true
         },
-
-        email: {
+        class: {
             type: String,
-            required: true,
-            unique: true,
-            lowercase: true,
-            trim: true
+            required: [true, "Class is required"],
+            enum: ["XI", "XII"]
         },
-
-        college: {
+        stream: {
             type: String,
-            required: true,
-            trim: true
+            required: [true, "Stream is required"],
+            enum: [
+                "Science PCM",
+                "Science PCB",
+                "Commerce",
+                "Arts/Humanities"
+            ]
         },
-
-        branch: {
-            type: String,
-            required: true
-        },
-
-        year: {
-            type: Number,
-            required: true
-        },
-
-        skills: {
-            type: [String],
-            default: []
-        },
-
-        careerInterests: {
+        areasOfInterest: {
             type: [String],
             default: []
         }
     },
-    {
-        timestamps: true
-    }
+    { timestamps: true }
 );
 
 module.exports = mongoose.model("Student", studentSchema);

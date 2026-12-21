@@ -1,28 +1,27 @@
 
 const express = require("express");
 const router = express.Router();
-const { protect } = require("../middleware/authMiddleware");
+
 const {
     addStudent,
     getAllStudents,
+    getStudentById,
     updateStudent,
     deleteStudent,
     searchStudents,
     filterStudents,
     getDashboardStats
 } = require("../controllers/studentController");
-// Add student
-router.post("/", addStudent);
-// Get all students
-router.get("/", getAllStudents);
-// Search students
-router.get("/search", searchStudents);
-// Update student
-router.put("/:id", updateStudent);
-// Delete student
-router.delete("/:id", deleteStudent);
-router.get("/filter", filterStudents);
-router.put("/:id", protect, updateStudent);
 
-router.get("/stats", getDashboardStats);
+const { protect } = require("../middleware/authMiddleware");
+
+router.post("/", protect, addStudent);
+router.get("/", protect, getAllStudents);
+router.get("/search", protect, searchStudents);
+router.get("/filter", protect, filterStudents);
+router.get("/stats", protect, getDashboardStats);
+router.get("/:id", protect, getStudentById);
+router.put("/:id", protect, updateStudent);
+router.delete("/:id", protect, deleteStudent);
+
 module.exports = router;
